@@ -1,0 +1,6 @@
+{
+  "network": "amoy",
+  "issuerRegistry": "0x201a9C4824e3aa793ca833C5Db55d0653a2080Ae",
+  "templateRegistry": "0x436916BC895B30C1fA582Ca223619cdA51924dBa",
+  "certificateRegistry": "0x1715bfc2156F9F1880CCb7FE131979f21071Eca0"
+}

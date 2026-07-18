@@ -1,9 +1,9 @@
 {
   "_format": "hh-sol-cache-2",
   "files": {
-    "D:\\Projects\\Verifiable Certificate Frontend\\contracts\\CertificateRegistry.sol": {
-      "lastModificationDate": 1783359271686,
-      "contentHash": "ec695982bfe382affee67f1e3904755e",
+    "C:\\Users\\coc91\\OneDrive\\Desktop\\zip\\intern-blockchain-task\\contracts\\CertificateRegistry.sol": {
+      "lastModificationDate": 1784389987792,
+      "contentHash": "8f35aee1e4cf8003d0910c0c1ffd9a04",
       "sourceName": "contracts/CertificateRegistry.sol",
       "solcConfig": {
         "version": "0.8.24",
@@ -40,9 +40,9 @@
         "CertificateRegistry"
       ]
     },
-    "D:\\Projects\\Verifiable Certificate Frontend\\contracts\\IssuerRegistry.sol": {
-      "lastModificationDate": 1783359271686,
-      "contentHash": "34e6f1eb26e24fe6c9a80815e4ef5a7c",
+    "C:\\Users\\coc91\\OneDrive\\Desktop\\zip\\intern-blockchain-task\\contracts\\IssuerRegistry.sol": {
+      "lastModificationDate": 1783760540630,
+      "contentHash": "942bc67f4136a6bcebb00e1416db9bec",
       "sourceName": "contracts/IssuerRegistry.sol",
       "solcConfig": {
         "version": "0.8.24",
@@ -76,9 +76,9 @@
         "IssuerRegistry"
       ]
     },
-    "D:\\Projects\\Verifiable Certificate Frontend\\contracts\\TemplateRegistry.sol": {
-      "lastModificationDate": 1783359271685,
-      "contentHash": "71f7eae9512b9ddb9bb627975f40602b",
+    "C:\\Users\\coc91\\OneDrive\\Desktop\\zip\\intern-blockchain-task\\contracts\\TemplateRegistry.sol": {
+      "lastModificationDate": 1783760540630,
+      "contentHash": "331ba80bba4b3d964bf7b2d64a49b299",
       "sourceName": "contracts/TemplateRegistry.sol",
       "solcConfig": {
         "version": "0.8.24",

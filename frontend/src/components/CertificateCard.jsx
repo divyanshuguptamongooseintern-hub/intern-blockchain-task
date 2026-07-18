@@ -1,6 +1,5 @@
 import React from "react";
 import SealStamp from "./SealStamp";
-import { shortAddr } from "../lib/web3";
 
 /**
  * fields: [{ label, value }]
@@ -15,6 +14,7 @@ export default function CertificateCard({
   certHash,
   issuedAt,
   sealState = "idle",
+  certificateId,
 }) {
   return (
     <div className="cert-wrap">
@@ -45,6 +45,12 @@ export default function CertificateCard({
 
           <div className="cert-footer">
             <div className="cert-meta">
+              {certificateId && (
+                <>
+                  <b>Certificate ID</b> {certificateId}
+                  <br />
+                </>
+              )}
               {certHash && (
                 <>
                   <b>Hash</b> {certHash}
@@ -60,7 +66,7 @@ export default function CertificateCard({
             <div className="cert-issuer">
               <div className="cert-issuer-name">{issuerName || "Unregistered Issuer"}</div>
               <div className="cert-issuer-label">
-                {issuerAddress ? shortAddr(issuerAddress) : "issuer address"}
+                {issuerAddress || "issuer address"}
               </div>
             </div>
           </div>

@@ -19,7 +19,7 @@ async function main() {
   const registrationNumber = "U74999MH2020PTC123456";
   const registrationType = REGISTRATION_TYPES.indexOf("PrivateLimited"); // 0..3
   const dateOfEstablishment = Math.floor(new Date("2020-01-15").getTime() / 1000);
-  const issuerAddress = "0x9F08633ce2681D6187ACBaD2D5cbCe51A1217d44"; // the issuer's own address (their "public key")
+  const issuerAddress = "0x125008F70BC5832f24557A6af7EFB8eDA673cd74"; // Account 2
   // ---------------------------------------------------------------
 
   const tx = await issuerRegistry.registerIssuer(

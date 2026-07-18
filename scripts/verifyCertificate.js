@@ -14,48 +14,32 @@ async function main() {
     fs.readFileSync(path.join(__dirname, "..", "deployed-addresses.json"), "utf8")
   );
 
-  // --- Paste in what was given to you when the certificate was issued ---
   const certHash = "0x355b2049b08d9ef50bfdc68be20bdff7846828f4ff6b88690d40b48ff9236aea";
-  const signature = "0x350a73c06293c7b74a03083e247df03c3e8251c0b58e7b9d7300e74100567329342b36aa60114f2ff63b9187cf144db296e7191f2a6bbd500ea1568496e2bc291c";
-  const issuerPublicKey = "0x9F08633ce2681D6187ACBaD2D5cbCe51A1217d44";
-  // ------------------------------------------------------------------------
+  const signature = "0x13061d515711fed95dadfbf679e60bb0ab7db8ba6ebabe182fe05072db583a584a383ae57f4c72a74142cc5c3df731ecee8b0d82b3fc99487f49a930b07ae8921c";
+
+  const oldIssuer = "0x125008F70BC5832f24557A6af7EFB8eDA673cd74";
+  const newIssuer = "0x8F4D5B6f6792A5B7DFe77E41C99ADdCFbA5ED04C";
 
   const certificateRegistry = await hre.ethers.getContractAt(
     "CertificateRegistry",
     addresses.certificateRegistry
   );
 
-  const result = await certificateRegistry.verifyCertificate(certHash, signature, issuerPublicKey);
-
-  const [isValid, found, isRevoked, cert, issuerData, templateData] = result;
-
-  console.log("=== Verification Result ===");
-  console.log("Valid:      ", isValid);
-  console.log("Found on-chain:", found);
-  console.log("Revoked:    ", isRevoked);
-
-  if (found) {
-    console.log("\n--- Certificate ---");
-    console.log("templateId:", cert.templateId.toString());
-    console.log("issuerId:  ", cert.issuerId.toString());
-    console.log("dataFields:", cert.dataFields);
-    console.log("issuedAt:  ", new Date(Number(cert.issuedAt) * 1000).toISOString());
+  async function checkIssuer(label, issuerAddress) {
+    console.log(`\n=== Verifying with ${label} (${issuerAddress}) ===`);
+    const result = await certificateRegistry.verifyCertificate(certHash, signature, issuerAddress);
+    const [isValid, found, isRevoked, cert, issuerData] = result;
+    console.log("Valid:      ", isValid);
+    console.log("Found on-chain:", found);
+    console.log("Revoked:    ", isRevoked);
+    if (found && Number(issuerData.issuerId) !== 0) {
+      console.log("Issuer Name:", issuerData.issuerName);
+      console.log("Issuer Active:", issuerData.isActive);
+    }
   }
 
-  console.log("\n--- Issuer (from Registry) ---");
-  console.log("issuerId:            ", issuerData.issuerId.toString());
-  console.log("issuerName:          ", issuerData.issuerName);
-  console.log("registrationNumber:  ", issuerData.registrationNumber);
-  console.log("registrationType:    ", REGISTRATION_TYPES[Number(issuerData.registrationType)]);
-  console.log("dateOfEstablishment: ", new Date(Number(issuerData.dateOfEstablishment) * 1000).toISOString());
-  console.log("issuerAddress:       ", issuerData.issuerAddress);
-  console.log("isActive:            ", issuerData.isActive);
-
-  if (found) {
-    console.log("\n--- Template ---");
-    console.log("templateId:    ", templateData.templateId.toString());
-    console.log("templateFields:", templateData.templateFields);
-  }
+  await checkIssuer("Original Issuer (Old Address)", oldIssuer);
+  await checkIssuer("Updated Issuer (New Address)", newIssuer);
 }
 
 main().catch((error) => {

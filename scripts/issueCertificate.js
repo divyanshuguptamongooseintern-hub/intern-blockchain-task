@@ -53,12 +53,22 @@ async function main() {
     certHash,
     signature
   );
-  await tx.wait();
+  const receipt = await tx.wait();
+
+  const event = receipt.logs
+    .map((l) => {
+      try { return certificateRegistry.interface.parseLog(l); } catch { return null; }
+    })
+    .find((e) => e && e.name === "CertificateIssued");
+
+  const certificateId = event ? event.args.certificateId.toString() : "Unknown";
 
   console.log("\nCertificate issued on-chain.");
-  console.log("Give the holder these three things to prove/verify later:");
-  console.log("  certHash:", certHash);
-  console.log("  signature:", signature);
+  console.log("Unique Certificate ID:", certificateId);
+  console.log("Give the holder these details to prove/verify later:");
+  console.log("  certificateId:  ", certificateId);
+  console.log("  certHash:       ", certHash);
+  console.log("  signature:      ", signature);
   console.log("  issuerPublicKey:", issuerWallet.address);
 }
 

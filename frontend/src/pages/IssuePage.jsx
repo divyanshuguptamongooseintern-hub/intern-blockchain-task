@@ -13,7 +13,11 @@ export default function IssuePage({ wallet }) {
 
   const [status, setStatus] = useState(null);
   const [busy, setBusy] = useState(false);
-  const [issued, setIssued] = useState(null); // { certHash, signature, issuerPublicKey }
+  const [issued, setIssued] = useState(null); // { certificateId, certHash, signature, issuerPublicKey }
+
+  const [migrationForm, setMigrationForm] = useState({ newIssuer: "" });
+  const [migrationBusy, setMigrationBusy] = useState(false);
+  const [migrationStatus, setMigrationStatus] = useState(null);
 
   const loadTemplates = useCallback(async () => {
     try {
@@ -99,14 +103,58 @@ export default function IssuePage({ wallet }) {
         signature
       );
       setStatus({ type: "pending", text: `Transaction sent: ${tx.hash}` });
-      await tx.wait();
+      const receipt = await tx.wait();
+
+      const event = receipt.logs
+        .map((l) => {
+          try { return writeContracts.certificateRegistry.interface.parseLog(l); } catch { return null; }
+        })
+        .find((e) => e && e.name === "CertificateIssued");
+
+      const certificateId = event ? event.args.certificateId.toString() : "Unknown";
 
       setStatus({ type: "ok", text: `Certificate anchored on-chain. Tx: ${tx.hash}` });
-      setIssued({ certHash, signature, issuerPublicKey: address });
+      setIssued({ certificateId, certHash, signature, issuerPublicKey: address });
     } catch (err) {
       setStatus({ type: "error", text: err.reason || err.message || String(err) });
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function handleMigrate(e) {
+    e.preventDefault();
+    setMigrationStatus(null);
+
+    if (!signer) {
+      setMigrationStatus({ type: "error", text: "Connect your wallet first." });
+      return;
+    }
+
+    setMigrationBusy(true);
+    try {
+      setMigrationStatus({ type: "pending", text: "Verifying target address..." });
+      const isActive = await readOnlyContracts.issuerRegistry.isAddressActiveIssuer(migrationForm.newIssuer);
+      if (!isActive) {
+        setMigrationStatus({
+          type: "error",
+          text: "The public key that you have entered for the update is not an issuer."
+        });
+        setMigrationBusy(false);
+        return;
+      }
+
+      setMigrationStatus({ type: "pending", text: "Confirm the transaction to migrate all certificates..." });
+      const tx = await writeContracts.certificateRegistry.migrateIssuer(migrationForm.newIssuer);
+      setMigrationStatus({ type: "pending", text: `Transaction sent: ${tx.hash}` });
+      await tx.wait();
+
+      setMigrationStatus({ type: "ok", text: `All certificates successfully migrated to: ${migrationForm.newIssuer}. Tx: ${tx.hash}` });
+      setMigrationForm({ newIssuer: "" });
+    } catch (err) {
+      setMigrationStatus({ type: "error", text: err.reason || err.message || String(err) });
+    } finally {
+      setMigrationBusy(false);
     }
   }
 
@@ -132,47 +180,76 @@ export default function IssuePage({ wallet }) {
       ) : null}
 
       <div className="two-col">
-        <div className="panel">
-          <h3 className="panel-title">Certificate data</h3>
-          <p className="panel-sub">Values entered here map directly onto the template's fields, in order.</p>
+        <div>
+          <div className="panel">
+            <h3 className="panel-title">Certificate data</h3>
+            <p className="panel-sub">Values entered here map directly onto the template's fields, in order.</p>
 
-          <form onSubmit={handleIssue}>
-            <div className="field">
-              <label>Template</label>
-              <select value={templateId ?? ""} onChange={(e) => setTemplateId(Number(e.target.value))}>
-                {templates.length === 0 && <option value="">No templates yet</option>}
-                {templates.map((t) => (
-                  <option key={t.templateId.toString()} value={Number(t.templateId)}>
-                    #{t.templateId.toString()} — {t.templateFields.join(", ")}
-                  </option>
-                ))}
-              </select>
+            <form onSubmit={handleIssue}>
+              <div className="field">
+                <label>Template</label>
+                <select value={templateId ?? ""} onChange={(e) => setTemplateId(Number(e.target.value))}>
+                  {templates.length === 0 && <option value="">No templates yet</option>}
+                  {templates.map((t) => (
+                    <option key={t.templateId.toString()} value={Number(t.templateId)}>
+                      #{t.templateId.toString()} — {t.templateFields.join(", ")}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {templateFields.map((f) => (
+                <div className="field" key={f}>
+                  <label>{f}</label>
+                  <input value={values[f] || ""} onChange={(e) => updateValue(f, e.target.value)} placeholder={f} />
+                </div>
+              ))}
+
+              <button className="btn btn-primary" type="submit" disabled={busy || !activeTemplate}>
+                {busy ? "Working…" : "Sign & issue on-chain"}
+              </button>
+              {status && <div className={`status-line ${status.type}`}>{status.text}</div>}
+
+              {issued && (
+                <div className="status-line ok" style={{ marginTop: 10 }}>
+                  Give these details to the holder for verification:
+                  <br />
+                  <b>Certificate ID:</b> {issued.certificateId}
+                  <br />
+                  <b>certHash:</b> {issued.certHash}
+                  <br />
+                  <b>signature:</b> {issued.signature}
+                  <br />
+                  <b>issuerPublicKey:</b> {issued.issuerPublicKey}
+                </div>
+              )}
+            </form>
+          </div>
+
+          {address && (
+            <div className="panel" style={{ marginTop: 30 }}>
+              <h3 className="panel-title">Migrate All Certificates (Bulk)</h3>
+              <p className="panel-sub">Change the active custodian key for all your certificates. Only the current issuer can perform this action.</p>
+
+              <form onSubmit={handleMigrate}>
+                <div className="field">
+                  <label>New Issuer Address</label>
+                  <input 
+                    value={migrationForm.newIssuer} 
+                    onChange={(e) => setMigrationForm({ ...migrationForm, newIssuer: e.target.value })} 
+                    placeholder="0x…" 
+                    data-mono="true"
+                    required 
+                  />
+                </div>
+
+                <button className="btn btn-primary" type="submit" disabled={migrationBusy}>
+                  {migrationBusy ? "Migrating…" : "Migrate All Certificates"}
+                </button>
+                {migrationStatus && <div className={`status-line ${migrationStatus.type}`}>{migrationStatus.text}</div>}
+              </form>
             </div>
-
-            {templateFields.map((f) => (
-              <div className="field" key={f}>
-                <label>{f}</label>
-                <input value={values[f] || ""} onChange={(e) => updateValue(f, e.target.value)} placeholder={f} />
-              </div>
-            ))}
-
-            <button className="btn btn-primary" type="submit" disabled={busy || !activeTemplate}>
-              {busy ? "Working…" : "Sign & issue on-chain"}
-            </button>
-            {status && <div className={`status-line ${status.type}`}>{status.text}</div>}
-
-            {issued && (
-              <div className="status-line ok" style={{ marginTop: 10 }}>
-                Give these three values to the holder for verification:
-                <br />
-                <b>certHash:</b> {issued.certHash}
-                <br />
-                <b>signature:</b> {issued.signature}
-                <br />
-                <b>issuerPublicKey:</b> {issued.issuerPublicKey}
-              </div>
-            )}
-          </form>
+          )}
         </div>
 
         <CertificateCard
@@ -183,6 +260,7 @@ export default function IssuePage({ wallet }) {
           certHash={issued?.certHash}
           issuedAt={issued ? new Date().toLocaleString() : null}
           sealState={issued ? "success" : "idle"}
+          certificateId={issued?.certificateId}
         />
       </div>
     </>

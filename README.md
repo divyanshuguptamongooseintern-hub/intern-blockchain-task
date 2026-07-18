@@ -138,3 +138,4 @@ npm run dev
 - `issueCertificate` is deliberately permissionless (any address can submit the transaction) because the real authorization is the signature, not `msg.sender` — this lets you use a gas-sponsoring relayer if you want the issuer to never need MATIC directly. If you'd rather restrict it to `msg.sender == issuerPublicKey`, add that `require` back in.
 - To revoke a certificate, the issuer calls `revokeCertificate(certHash)` from their own wallet.
 # intern-blockchain-task
+# Contacts
